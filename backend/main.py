@@ -29,26 +29,26 @@ for page in reader.pages:
 
 class Education(BaseModel):
     education_name : str
-    marks_or_percentage : int
+    marks_or_percentage : float | int | str | None = None
     duration : str | None = None 
 
 class Experiences(BaseModel):
     company : str
     role : str
-    duration : list[str]
+    duration : list[str] = []
     description : str | None = None
-    skills_used : list[str]
+    skills_used : list[str] = []
 
 
 class Resume(BaseModel):
     name : str 
-    email : str 
-    total_experience_yrs : int
-    skills : list[str]
-    experiences : list[Experiences]
-    educations : list[Education]
-    projects : list[str]
-    certifications : list[str]
+    email : str | None = None
+    total_experience_yrs : float | int | None = None
+    skills : list[str] = []
+    experiences : list[Experiences] = []
+    educations : list[Education] = []
+    projects : list[str] = []
+    certifications : list[str] = []
 
 resume_schema = Resume.model_json_schema()
 
@@ -89,7 +89,7 @@ async def parse_resume(resumetxt):
 
     user_prompt = f"""
         Parse the following resume
-        {resume_text}
+        {resumetxt}
     """
     response_format = {
         "type" : "json_object"
@@ -100,7 +100,14 @@ async def parse_resume(resumetxt):
 
     messages = [message_system , message_user]
 
-    res = await client.chat.completions.create(model = model , messages = messages , response_format = response_format)
+    res = await client.chat.completions.create(
+        model=model,
+        messages=messages,
+        response_format=response_format,
+        reasoning_effort="low",
+        max_completion_tokens=4096,
+        temperature=0,
+    )
 
     ans = res.choices[0].message.content
     datafile = json.loads(ans)
