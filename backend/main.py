@@ -150,7 +150,7 @@ app = FastAPI(lifespan=lifespan)
 
 allowed_origins = [
     origin.strip()
-    for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",")
+    for origin in os.getenv("ALLOWED_ORIGINS" , "").split(",")
     if origin.strip()
 ]
 
