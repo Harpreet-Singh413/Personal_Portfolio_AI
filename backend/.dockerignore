@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.py[oc]
+*.pyc
+.env
+.env.*
+!.env.example
+.git/
+HarpreetAI.py

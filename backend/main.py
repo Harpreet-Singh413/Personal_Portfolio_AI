@@ -4,10 +4,11 @@ from groq import AsyncGroq
 from pypdf import PdfReader
 from pydantic import BaseModel
 import json
-from time import sleep
+from pathlib import Path
 from fastapi.responses import StreamingResponse
 import os
 from contextlib import asynccontextmanager
+from fastapi.middleware.cors import CORSMiddleware
 
 
 load_dotenv()
@@ -20,8 +21,8 @@ client = AsyncGroq(api_key = my_api_key)
 model = "openai/gpt-oss-20b"
 
 #Reading and parsing resume 
-resume_path = "Harpreet_Singh_Resume.pdf"
-reader = PdfReader(resume_path)
+resume_path = Path(__file__).resolve().parent / "Harpreet_Singh_Resume.pdf"
+reader = PdfReader(str(resume_path))
 resume_text = ""
 for page in reader.pages:
     resume_text += page.extract_text() + "\n"
@@ -146,6 +147,20 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/")

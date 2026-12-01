@@ -43,7 +43,11 @@ Personal_Portfolio_AI/
 ├── backend/
 │   ├── main.py                     # FastAPI app, resume parser & SSE /chat endpoint
 │   ├── HarpreetAI.py               # Standalone CLI prototype script
-│   └── Harpreet_Singh_Resume.pdf   # Source resume PDF parsed at startup
+│   ├── Harpreet_Singh_Resume.pdf   # Source resume PDF parsed at startup
+│   ├── Dockerfile                  # Production container image (Python 3.14-slim)
+│   ├── .dockerignore
+│   ├── .env.example
+│   └── requirements.txt            # Pinned dependencies exported from uv.lock
 ├── frontend/
 │   ├── src/
 │   │   ├── api/chat.js             # Health check & fetch-based SSE stream reader
@@ -148,6 +152,7 @@ Open **http://localhost:5173** in your browser. Vite proxies `/chat` and `/api/h
 
 ## Building for Production
 
+### Frontend
 ```bash
 cd frontend
 npm run build
@@ -155,4 +160,18 @@ npm run build
 
 This outputs the static bundle to `frontend/dist/`. If you host the frontend separately from FastAPI without the Vite dev proxy:
 1. Set `VITE_API_BASE_URL` (see `frontend/.env.example`) to your backend URL before building.
-2. Enable `CORSMiddleware` in `backend/main.py` for your frontend origin.
+2. Set `ALLOWED_ORIGINS` on the backend (comma-separated, defaults to `*`) to restrict CORS to your deployed frontend origin.
+
+### Backend (Docker)
+Build and run the containerized FastAPI backend from the project root:
+
+```bash
+docker build -t personal-portfolio-backend ./backend
+docker run --rm -p 8000:8000 -e GROQ_API_KEY=your_groq_api_key_here personal-portfolio-backend
+```
+
+Or pass an env file (and optionally restrict CORS):
+
+```bash
+docker run --rm -p 8000:8000 --env-file .env -e ALLOWED_ORIGINS=https://your-frontend-domain.com personal-portfolio-backend
+```
