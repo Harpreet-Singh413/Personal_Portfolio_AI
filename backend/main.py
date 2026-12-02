@@ -177,10 +177,10 @@ def home():
     }
 
 
-@app.get("/health")
+@app.get("/health" , methods = ["GET" , "HEAD"])
 def health():
     return {
-        "health" : "ok"
+        "status" : "ok"
     }
 
 
