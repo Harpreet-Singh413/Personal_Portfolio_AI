@@ -9,7 +9,11 @@ from fastapi.responses import StreamingResponse
 import os
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
-
+from qdrant_client import QdrantClient
+from qdrant_client.models import Distance, VectorParams, PointStruct
+from sentence_transformers import SentenceTransformer
+import asyncio
+import json
 
 load_dotenv()
 my_api_key = os.getenv("GROQ_API_KEY")
@@ -20,140 +24,154 @@ client = AsyncGroq(api_key = my_api_key)
 
 model = "openai/gpt-oss-20b"
 
-#Reading and parsing resume 
-resume_path = Path(__file__).resolve().parent / "Harpreet_Singh_Resume.pdf"
-reader = PdfReader(str(resume_path))
-resume_text = ""
-for page in reader.pages:
-    resume_text += page.extract_text() + "\n"
+QDRANT_URL = os.getenv("QDRANT_URL")
+QDRANT_API_KEY = os.getenv("QDRANT_API_KEY")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-class Education(BaseModel):
-    education_name : str
-    marks_or_percentage : float | int | str | None = None
-    duration : str | None = None 
+#create collection : 
+qdrant_client = QdrantClient(
+    url = QDRANT_URL,
+    api_key = QDRANT_API_KEY
+)
 
-class Experiences(BaseModel):
-    company : str
-    role : str
-    duration : list[str] = []
-    description : str | None = None
-    skills_used : list[str] = []
+print("connected to qdrant")
 
 
-class Resume(BaseModel):
-    name : str 
-    email : str | None = None
-    total_experience_yrs : float | int | None = None
-    skills : list[str] = []
-    experiences : list[Experiences] = []
-    educations : list[Education] = []
-    projects : list[str] = []
-    certifications : list[str] = []
+collection_name = "Harry Knowledge base"
+embedding_size = 384
 
-resume_schema = Resume.model_json_schema()
+if qdrant_client.collection_exists(collection_name):
+    print("deleting the collection which already exists")
+    qdrant_client.delete_collection(collection_name)
+
+qdrant_client.create_collection(
+    collection_name = collection_name,
+    vectors_config = VectorParams(size = embedding_size , distance = Distance.COSINE),
+)
+
+print("created collection named : " , collection_name)
 
 
-async def parse_resume(resumetxt):
-    system_prompt = f"""
-        You are an expert resume parser.
+# load knowledge from file:
 
-        Extract information from the resume based on its meaning,
-        not only based on exact section headings.
+with open("knowledge_base.json", "r", encoding="utf-8") as f:
+    knowledge_base = json.load(f)
 
-        Different resumes may use different headings.
 
-        For example:
-        - Experience
-        - Professional Experience
-        - Work History
-        - Employment
-        - Internships
+def json_to_text(data, parent_key=""):
 
-        These may all contain relevant experience.
+    text = []
 
-        Skills may also appear in the skills section, work experience,
-        internships or projects.
+    if isinstance(data, dict):
 
-        Return ONLY valid JSON matching this schema:
+        for key, value in data.items():
 
-        {resume_schema}
+            section = key.replace("_", " ").title()
 
-        Important rules:
+            text.append(f"\n{section}:")
 
-        1. Do not invent information.
-        2. If a value is not available, return null.
-        3. If a list has no information, return an empty list.
-        4. Include internships inside experiences.
-        5. Extract skills mentioned across the entire resume.
-    """
+            text.append(json_to_text(value, section))
 
-    user_prompt = f"""
-        Parse the following resume
-        {resumetxt}
-    """
-    response_format = {
-        "type" : "json_object"
-    }
+    elif isinstance(data, list):
 
-    message_system = {"role" : "system" , "content" : system_prompt}
-    message_user = {"role" : "user" , "content" : user_prompt}
+        for item in data:
+            text.append(json_to_text(item, parent_key))
 
-    messages = [message_system , message_user]
+    else:
+        text.append(f"{parent_key}: {data}")
 
-    res = await client.chat.completions.create(
-        model=model,
-        messages=messages,
-        response_format=response_format,
-        reasoning_effort="low",
-        max_completion_tokens=4096,
-        temperature=0,
+    return "\n".join(text)
+
+
+documents = []
+for section, content in knowledge_base.items():
+
+    text = json_to_text({section: content})
+
+    documents.append({
+        "text": text,
+        "category": section
+    })
+
+knowledge_text = [doc["text"] for doc in documents]
+
+
+print(f"Loaded {len(documents)} documents")
+
+
+
+# create embeddings :
+
+em_model = SentenceTransformer("all-MiniLM-L6-v2")
+
+v1_doc = em_model.encode(knowledge_text)
+
+print("Generated embeddings of kb of size : " , len(v1_doc))
+
+
+#create qdrant points :
+points = []
+
+for i,embeddings in enumerate(v1_doc):
+    point = PointStruct(
+        id = i + 1,
+        vector = embeddings.tolist(),
+        payload = {
+            "text" : documents[i]["text"],
+            "category" : documents[i]["category"]
+        }
     )
+    points.append(point)
 
-    ans = res.choices[0].message.content
-    datafile = json.loads(ans)
-    resume = Resume(**datafile)
-    return resume
+#upload points to qdrant:
+qdrant_client.upsert(
+    collection_name = collection_name,
+    points = points
+)
 
+print("uploaded to qdrant....")
 
-#use the data to answer the question
+# search in qdrant for relevant point:
+
 class Chat_request(BaseModel):
     question : str
 
-async def ask_llm(user_prompt , resume_data):
+def search(query , k = 2):
+    v_query = em_model.encode(query)
+    results = qdrant_client.query_points(
+        collection_name = collection_name,
+        query = v_query,
+        limit = k,
+        with_payload = True
+    ).points
+    return results
+ 
+
+#use the data to answer the question
+
+
+async def ask_llm(user_prompt , context):
     sys_prompt = f"""
         You are Harpreet Singh's portfolio assistant.
-        Use ONLY the provided resume data.
+        Use ONLY the provided context.
         Never invent or assume facts.
         If information is missing, say you don't have it.
         Answer concisely and professionally.
 
-        Resume:
-        {resume_data.model_dump_json()}
+        Context:
+        {context}
     """
 
     system_msg = {"role" : "system" , "content" : sys_prompt}
     user_msg = {"role" : "user" , "content" : user_prompt}
     messages = [system_msg , user_msg]
-    return await client.chat.completions.create(model = model , messages = messages , stream = True)
-
-extracted_data = None
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-
-    global extracted_data
-
-    print("Parsing resume...")
-
-    extracted_data = await parse_resume(resume_text)
-
-    print("Resume parsed successfully.")
-
-    yield
+    response = await client.chat.completions.create(model = model , messages = messages , stream = True)
+    return response
 
 
-app = FastAPI(lifespan=lifespan)
+# api 
+
+app = FastAPI()
 
 allowed_origins = [
     origin.strip()
@@ -192,14 +210,26 @@ async def groq_stream(stream):
     yield "data: [DONE]\n\n"
 
 @app.post("/chat")
-async def chat(question : Chat_request):
-    response = await ask_llm(question.question , extracted_data)
+async def chat(request: Chat_request):
+
+    query = request.question
+
+    results = search(query, 3)
+
+    context = "\n".join(
+        result.payload["text"]
+        for result in results
+    )
+
+    # Get Groq stream
+    response = await ask_llm(query, context)
+
     return StreamingResponse(
         groq_stream(response),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
-            "Connection" : "keep-alive",
+            "Connection": "keep-alive",
             "X-Accel-Buffering": "no"
         }
     )

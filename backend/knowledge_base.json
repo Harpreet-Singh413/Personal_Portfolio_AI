@@ -1,0 +1,194 @@
+{
+    "personal_information": {
+        "name": "Harpreet Singh",
+        "email": "harpreetsinghbassan0307@gmail.com",
+        "phone": "+91 7808778941",
+        "location": "Jamshedpur, Jharkhand, India",
+        "relocation": "Open to relocate",
+        "github": "https://github.com/Harpreet-Singh413",
+        "linkedin": "https://www.linkedin.com/in/harpreet-singh-318a26318",
+        "portfolio": "https://portfolio2-two-sooty.vercel.app"
+    },
+    "professional_summary": "Software Developer with hands-on experience building web applications using Java, Spring Boot, React, and SQL databases. Skilled in REST APIs, JWT authentication, and deploying projects end to end. Strong in data structures and problem-solving, eager to learn, and a good team collaborator.",
+    "experience": [
+        {
+            "role": "Full Stack Developer Intern",
+            "organization": "Tata Steel Ltd",
+            "start_date": "2026-09",
+            "end_date": "2026-10",
+            "responsibilities": [
+                "Worked on a product management web application built with React, Tailwind CSS, and Spring Boot.",
+                "Built responsive React interfaces styled with Tailwind CSS.",
+                "Contributed to developing and testing Spring Boot REST APIs using Postman.",
+                "Helped debug frontend and backend issues and learned development workflow."
+            ]
+        }
+    ],
+    "projects": [
+        {
+            "name": "Analytics Manager",
+            "subtitle": "Event-Driven Analytics Platform",
+            "year": 2026,
+            "technologies": [
+                "Spring Boot 3",
+                "Apache Kafka (KRaft)",
+                "MySQL",
+                "React",
+                "Docker Compose",
+                "Prometheus",
+                "Grafana",
+                "Micrometer"
+            ],
+            "description": [
+                "Developed an event-driven analytics platform for asynchronous event ingestion, processing, and real-time analytics.",
+                "Implemented idempotent event processing using database-level unique constraints and atomic MySQL INSERT IGNORE operations to prevent duplicate records and double-counting.",
+                "Designed fault-tolerant Kafka consumers with exponential backoff retries and Dead-Letter Queue (DLQ) handling for failed and malformed events.",
+                "Built REST APIs for event ingestion, batch processing, analytics summaries, and paginated event history with filtering and sorting.",
+                "Integrated Prometheus and Grafana with custom Micrometer metrics to monitor event throughput, consumer lag, processing failures, duplicate events, and end-to-end latency.",
+                "Containerized the application stack using Docker Compose, integrating Kafka, MySQL, Spring Boot, React, Prometheus, and Grafana."
+            ],
+            "github": null,
+            "live_demo": null
+        },
+        {
+            "name": "LeetBoard",
+            "subtitle": "LeetCode Ranking & Analytics Platform",
+            "year": 2026,
+            "technologies": [
+                "React",
+                "PostgreSQL",
+                "Spring Boot",
+                "REST APIs"
+            ],
+            "description": [
+                "Built a full-stack platform to rank students by LeetCode performance with a React frontend and PostgreSQL database, serving real-time leaderboards through Spring Boot REST APIs.",
+                "Architected a relational PostgreSQL schema to support efficient querying, ranking computations, and analytics dashboards.",
+                "Designed automated schedulers to periodically fetch and synchronize coding metrics, ensuring data consistency across all user profiles.",
+                "Deployed the backend on Render and frontend on Vercel with Git-based deployments, owning the full lifecycle from design to production."
+            ],
+            "github": null,
+            "live_demo": null
+        },
+        {
+            "name": "Student Management System",
+            "subtitle": "Full-Stack Web Application",
+            "year": 2026,
+            "technologies": [
+                "React",
+                "Tailwind CSS",
+                "Spring Boot",
+                "PostgreSQL",
+                "MySQL",
+                "JWT"
+            ],
+            "description": [
+                "Developed a production-deployed full-stack application replacing manual student data workflows with secure, scalable REST APIs.",
+                "Built a responsive React frontend with Tailwind CSS, including advanced search and filtering to improve data accessibility.",
+                "Implemented JWT-based authentication and role-based access control to protect administrative endpoints.",
+                "Built backend services in Spring Boot with data persisted in a relational PostgreSQL/MySQL schema.",
+                "Deployed on Vercel (frontend) and Render (backend) for continuous availability of the live application."
+            ],
+            "github": null,
+            "live_demo": null
+        }
+    ],
+    "technical_skills": {
+        "programming_languages": [
+            "Java",
+            "JavaScript",
+            "C++",
+            "Python"
+        ],
+        "frontend": [
+            "HTML5",
+            "CSS3",
+            "React",
+            "Tailwind CSS"
+        ],
+        "backend_and_apis": [
+            "Spring Boot",
+            "RESTful APIs",
+            "JWT Authentication"
+        ],
+        "databases": [
+            "PostgreSQL",
+            "MySQL"
+        ],
+        "tools_and_platforms": [
+            "Git",
+            "GitHub",
+            "Docker",
+            "Postman",
+            "Vercel",
+            "Render"
+        ],
+        "core_concepts": [
+            "OOP",
+            "DBMS",
+            "Data Structures & Algorithms",
+            "Computer Networks"
+        ],
+        "practices": [
+            "Debugging",
+            "API Testing",
+            "REST API Development",
+            "Database Management",
+            "Version Control",
+            "Problem Solving"
+        ]
+    },
+    "education": [
+        {
+            "qualification": "Bachelor of Computer Applications (BCA)",
+            "institution": "Netaji Subhas University",
+            "start_year": 2024,
+            "end_year": 2027,
+            "last_semester_cgpa": "8.9/10"
+        },
+        {
+            "qualification": "Class 12 – CBSE",
+            "institution": "Jusco School Kadma, Jamshedpur",
+            "start_year": 2023,
+            "end_year": 2024,
+            "percentage": 77.4
+        },
+        {
+            "qualification": "Class 10 – CBSE",
+            "institution": "Jusco School Kadma, Jamshedpur",
+            "start_year": 2021,
+            "end_year": 2022,
+            "percentage": 89.2
+        }
+    ],
+    "additional_information": {
+        "activities": [
+            "Ex Member of Coding Club (CBNCC) – Contributed as a member of the CBNCC Technical Team."
+        ],
+        "soft_skills": [
+            "Teamwork",
+            "Leadership",
+            "Problem Solving",
+            "Quick Learner",
+            "Analytical Thinking",
+            "Adaptability"
+        ],
+        "languages": [
+            {
+                "name": "English",
+                "proficiency": "Professional"
+            },
+            {
+                "name": "Hindi",
+                "proficiency": "Native"
+            },
+            {
+                "name": "Punjabi",
+                "proficiency": "Native"
+            }
+        ]
+    },
+    "metadata": {
+        "source": "Harpreet_Singh_Resume(3).pdf",
+        "note": "Structured from the supplied resume. Null values indicate links not present as readable URLs in the resume."
+    }
+}

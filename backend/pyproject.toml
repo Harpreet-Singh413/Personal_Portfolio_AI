@@ -1,5 +1,5 @@
 [project]
-name = "personal-portfolio-ai"
+name = "backend"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -8,16 +8,17 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "fastapi>=0.165.0",
+    "dotenv>=0.9.9",
+    "fastapi>=0.166.0",
     "groq>=1.7.0",
-    "pydantic>=2.14.4",
-    "pypdf>=7.2.0",
-    "python-dotenv>=1.2.4",
-    "uvicorn>=0.55.0",
+    "pypdf>=7.3.1",
+    "qdrant-client>=1.20.0",
+    "sentence-transformers>=6.3.0",
+    "uvicorn>=0.56.0",
 ]
 
 [project.scripts]
-personal-portfolio-ai = "personal_portfolio_ai:main"
+backend = "backend:main"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]

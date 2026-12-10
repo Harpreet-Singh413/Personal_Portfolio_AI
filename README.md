@@ -1,14 +1,15 @@
 # Personal Portfolio AI
 
-A resume-grounded AI portfolio chatbot for **Harpreet Singh**, built with a **FastAPI + Groq** streaming backend and a **React + Vite** chat frontend.
+A RAG-powered portfolio chatbot for **Harpreet Singh**, built with a **FastAPI + Qdrant + SentenceTransformers + Groq** streaming backend and a **React + Vite** chat frontend.
 
-On startup, the backend parses `Harpreet_Singh_Resume.pdf` into a structured Pydantic schema and answers visitor questions strictly from that parsed resume data over Server-Sent Events (SSE).
+On startup, the backend loads `backend/knowledge_base.json`, generates vector embeddings with `all-MiniLM-L6-v2`, and indexes them in **Qdrant**. When a visitor asks a question, it retrieves the most relevant context chunks via cosine similarity search and streams a grounded answer from **Groq** over Server-Sent Events (SSE).
 
 ---
 
 ## Features
 
-- **Resume-Grounded Responses**: Extracts structured details (`name`, `email`, `total_experience_yrs`, `skills`, `experiences`, `educations`, `projects`, `certifications`) from `Harpreet_Singh_Resume.pdf` during FastAPI lifespan startup and prevents fabrication outside the resume.
+- **RAG Knowledge Retrieval**: Converts sections of `knowledge_base.json` into text chunks, embeds them with `SentenceTransformer("all-MiniLM-L6-v2")` (384-dim vectors), and indexes them in Qdrant (`"Harry Knowledge base"` collection, cosine distance).
+- **Grounded Context Responses**: Retrieves the top 3 matching chunks per query from Qdrant and instructs the LLM to answer strictly from the retrieved context without inventing facts.
 - **Real-Time Token Streaming**: Streams LLM responses token-by-token from `POST /chat` via `text/event-stream` (SSE).
 - **Rich Markdown Rendering**: Supports GitHub-Flavored Markdown (`react-markdown` + `remark-gfm`) including tables, bullet/numbered lists, headings, blockquotes, and code blocks.
 - **Interactive Chat UX**:
@@ -23,11 +24,11 @@ On startup, the backend parses `Harpreet_Singh_Resume.pdf` into a structured Pyd
 ## Tech Stack
 
 ### Backend (`backend/`)
-- **FastAPI** & **Uvicorn** — Async API server with lifespan startup hook
-- **Groq SDK** (`AsyncGroq`, `openai/gpt-oss-20b`) — Structured JSON resume extraction & streaming chat completions
-- **pypdf** — PDF text extraction
-- **Pydantic** — Schema validation (`Resume`, `Experiences`, `Education`, `Chat_request`)
-- **python-dotenv** — Environment variable loading
+- **FastAPI** & **Uvicorn** — Async API server with CORS middleware and SSE streaming
+- **Qdrant** (`qdrant-client`) — Vector database storing embedded portfolio sections (`Distance.COSINE`, 384 dimensions)
+- **SentenceTransformers** (`all-MiniLM-L6-v2`) — Local embedding model for knowledge base indexing and query vectorization
+- **Groq SDK** (`AsyncGroq`, `openai/gpt-oss-20b`) — Streaming chat completions grounded in retrieved Qdrant context
+- **Pydantic** & **python-dotenv** — Request validation and environment configuration
 
 ### Frontend (`frontend/`)
 - **React 19** & **Vite**
@@ -41,13 +42,16 @@ On startup, the backend parses `Harpreet_Singh_Resume.pdf` into a structured Pyd
 ```text
 Personal_Portfolio_AI/
 ├── backend/
-│   ├── main.py                     # FastAPI app, resume parser & SSE /chat endpoint
+│   ├── main.py                     # FastAPI app, Qdrant RAG indexing/search & SSE /chat endpoint
+│   ├── knowledge_base.json         # Structured portfolio knowledge base indexed into Qdrant
 │   ├── HarpreetAI.py               # Standalone CLI prototype script
-│   ├── Harpreet_Singh_Resume.pdf   # Source resume PDF parsed at startup
-│   ├── Dockerfile                  # Production container image (Python 3.14-slim)
+│   ├── Harpreet_Singh_Resume.pdf   # Source resume PDF
+│   ├── pyproject.toml              # Python dependencies (requires >= 3.14)
+│   ├── uv.lock
+│   ├── Dockerfile                  # Container image setup (Python 3.14-slim)
 │   ├── .dockerignore
 │   ├── .env.example
-│   └── requirements.txt            # Pinned dependencies exported from uv.lock
+│   └── requirements.txt
 ├── frontend/
 │   ├── src/
 │   │   ├── api/chat.js             # Health check & fetch-based SSE stream reader
@@ -62,8 +66,7 @@ Personal_Portfolio_AI/
 │   ├── package.json
 │   ├── vite.config.js              # Proxies /chat and /api/health to FastAPI
 │   └── .env.example
-├── pyproject.toml                  # Python dependencies (requires >= 3.14)
-├── .env                            # Environment variables (GROQ_API_KEY)
+├── .gitignore
 └── README.md
 ```
 
@@ -72,7 +75,7 @@ Personal_Portfolio_AI/
 ## API Reference
 
 ### `GET /`
-Health check endpoint.
+Basic greeting / connectivity check.
 
 **Response:**
 ```json
@@ -81,8 +84,18 @@ Health check endpoint.
 }
 ```
 
+### `GET /health` (`HEAD /health`)
+Health check endpoint for deployment probes and uptime monitors.
+
+**Response:**
+```json
+{
+  "status": "ok"
+}
+```
+
 ### `POST /chat`
-Streams answers grounded in the parsed resume data.
+Embeds the user's question, retrieves the top 3 matching chunks from Qdrant, and streams the grounded LLM response.
 
 **Request Body:**
 ```json
@@ -105,34 +118,33 @@ data: [DONE]
 ## Getting Started
 
 ### Prerequisites
-- **Python** `>= 3.14` (and `uv` or `pip`)
+- **Python** `>= 3.14` (and `uv`)
 - **Node.js** (v18+ recommended) and **npm**
 - A **Groq API key**
+- A **Qdrant** instance (Qdrant Cloud or local Qdrant URL + API key)
 
 ### 1. Configure Environment Variables
 
-Create or verify `.env` in the project root (or `backend/`) with your Groq API key:
+Create `backend/.env` with your Groq and Qdrant credentials:
 
 ```env
 GROQ_API_KEY=your_groq_api_key_here
+QDRANT_URL=https://your-qdrant-cluster-url
+QDRANT_API_KEY=your_qdrant_api_key_here
+ALLOWED_ORIGINS=http://localhost:5173
 ```
 
 ### 2. Install & Run the Backend
 
-Install Python dependencies from the project root (using `uv`):
-
-```bash
-uv sync
-```
-
-Run FastAPI from inside the `backend/` directory (required so `Harpreet_Singh_Resume.pdf` resolves relative to the working directory):
+Install dependencies and run FastAPI from inside `backend/` (required so `knowledge_base.json` and `backend/.env` resolve properly):
 
 ```bash
 cd backend
-uvicorn main:app --reload --port 8000
+uv sync
+uv run uvicorn main:app --reload --port 8000
 ```
 
-> Wait for `Resume parsed successfully.` in the terminal logs before sending chat requests.
+> Wait for `uploaded to qdrant....` in the terminal logs before sending chat requests.
 
 ### 3. Install & Run the Frontend
 
@@ -160,18 +172,12 @@ npm run build
 
 This outputs the static bundle to `frontend/dist/`. If you host the frontend separately from FastAPI without the Vite dev proxy:
 1. Set `VITE_API_BASE_URL` (see `frontend/.env.example`) to your backend URL before building.
-2. Set `ALLOWED_ORIGINS` on the backend (comma-separated, defaults to `*`) to restrict CORS to your deployed frontend origin.
+2. Set `ALLOWED_ORIGINS` on the backend (comma-separated, e.g. `https://your-frontend-domain.com`) to allow requests from your deployed frontend origin.
 
 ### Backend (Docker)
-Build and run the containerized FastAPI backend from the project root:
+Build and run the containerized FastAPI backend from `backend/`:
 
 ```bash
 docker build -t personal-portfolio-backend ./backend
-docker run --rm -p 8000:8000 -e GROQ_API_KEY=your_groq_api_key_here personal-portfolio-backend
-```
-
-Or pass an env file (and optionally restrict CORS):
-
-```bash
-docker run --rm -p 8000:8000 --env-file .env -e ALLOWED_ORIGINS=https://your-frontend-domain.com personal-portfolio-backend
+docker run --rm -p 8000:8000 --env-file backend/.env personal-portfolio-backend
 ```
