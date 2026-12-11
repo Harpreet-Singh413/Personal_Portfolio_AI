@@ -28,6 +28,9 @@ QDRANT_URL = os.getenv("QDRANT_URL")
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
+if not QDRANT_URL:
+    raise ValueError("QDRANT_URL is not set!")
+
 #create collection : 
 qdrant_client = QdrantClient(
     url = QDRANT_URL,
@@ -53,8 +56,8 @@ print("created collection named : " , collection_name)
 
 
 # load knowledge from file:
-
-with open("knowledge_base.json", "r", encoding="utf-8") as f:
+kb_path = Path(__file__).resolve().parent / "knowledge_base.json"
+with open(kb_path, "r", encoding="utf-8") as f:
     knowledge_base = json.load(f)
 
 
