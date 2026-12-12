@@ -255,7 +255,7 @@ textarea {
 }
 
 .chat-container {
-  max-width: 820px;
+  max-width: 880px;
   margin: 0 auto;
   height: 100%;
 }
@@ -400,7 +400,7 @@ textarea {
 .message-body {
   display: flex;
   flex-direction: column;
-  max-width: min(720px, calc(100% - 46px));
+  max-width: min(780px, calc(100% - 46px));
   min-width: 0;
 }
 
@@ -434,7 +434,8 @@ textarea {
   border: 1px solid var(--border);
   font-size: 0.94rem;
   line-height: 1.62;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .message-row.is-user .message-bubble {
@@ -560,18 +561,23 @@ textarea {
 
 .md-table-wrap {
   margin: 0.85rem 0;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 11px;
   border: 1px solid var(--border);
   background: var(--table-bg);
 }
 
 .md-table {
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   font-size: 0.88rem;
-  line-height: 1.5;
+  line-height: 1.55;
   text-align: left;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .md-table thead th {
@@ -580,6 +586,7 @@ textarea {
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--table-head-text);
   background: var(--table-head-bg);
   border-bottom: 1px solid var(--border-strong);
@@ -588,6 +595,9 @@ textarea {
 .md-table tbody td {
   padding: 0.65rem 0.9rem;
   vertical-align: top;
+  min-width: 115px;
+  max-width: 420px;
+  overflow-wrap: break-word;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border);
 }
@@ -603,7 +613,6 @@ textarea {
 .md-table tbody td:first-child {
   color: var(--text-strong);
   font-weight: 500;
-  min-width: 150px;
 }
 
 .inline-code {
@@ -724,7 +733,7 @@ textarea {
 }
 
 .composer {
-  max-width: 820px;
+  max-width: 880px;
   margin: 0 auto;
   display: flex;
   align-items: flex-end;
@@ -795,7 +804,7 @@ textarea {
 }
 
 .composer-hint {
-  max-width: 820px;
+  max-width: 880px;
   margin: 0.5rem auto 0;
   text-align: center;
   font-size: 0.74rem;
