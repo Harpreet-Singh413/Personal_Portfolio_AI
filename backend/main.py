@@ -86,15 +86,103 @@ def json_to_text(data, parent_key=""):
     return "\n".join(text)
 
 
-documents = []
-for section, content in knowledge_base.items():
+def build_documents(kb):
+    docs = []
 
-    text = json_to_text({section: content})
+    if "personal_information" in kb:
+        lines = ["Harpreet Singh Personal Information & Contact Details:"]
+        for k, v in kb["personal_information"].items():
+            if v is not None:
+                lines.append(f"{k.replace('_', ' ').title()}: {v}")
+        docs.append({"category": "personal_information", "text": "\n".join(lines)})
 
-    documents.append({
-        "text": text,
-        "category": section
-    })
+    if "professional_summary" in kb:
+        docs.append({
+            "category": "professional_summary",
+            "text": f"Harpreet Singh Professional Summary:\n{kb['professional_summary']}",
+        })
+
+    if "experience" in kb:
+        for exp in kb["experience"]:
+            resps = "\n".join(f"- {r}" for r in exp.get("responsibilities", []))
+            docs.append({
+                "category": "experience",
+                "text": (
+                    f"Harpreet Singh Work Experience & Internship:\n"
+                    f"Role: {exp.get('role')} at {exp.get('organization')} "
+                    f"({exp.get('start_date')} to {exp.get('end_date')})\n"
+                    f"Responsibilities:\n{resps}"
+                ),
+            })
+
+    if "projects" in kb:
+        overview_lines = [f"Harpreet Singh Projects Portfolio ({len(kb['projects'])} projects):"]
+        for idx, proj in enumerate(kb["projects"], 1):
+            techs = ", ".join(proj.get("technologies", []))
+            overview_lines.append(
+                f"{idx}. {proj.get('name')} — {proj.get('subtitle')} ({proj.get('year')}) | Technologies: {techs}"
+            )
+            desc = "\n".join(f"- {d}" for d in proj.get("description", []))
+            docs.append({
+                "category": "projects",
+                "text": (
+                    f"Harpreet Singh Project: {proj.get('name')} — {proj.get('subtitle')} ({proj.get('year')})\n"
+                    f"Technologies: {techs}\n"
+                    f"Details:\n{desc}"
+                ),
+            })
+        docs.append({"category": "projects_overview", "text": "\n".join(overview_lines)})
+
+    if "technical_skills" in kb:
+        lines = ["Harpreet Singh Technical Skills & Technologies:"]
+        for cat, items in kb["technical_skills"].items():
+            lines.append(f"{cat.replace('_', ' ').title()}: {', '.join(items)}")
+        docs.append({"category": "technical_skills", "text": "\n".join(lines)})
+
+    if "education" in kb:
+        lines = ["Harpreet Singh Education & Academic Background:"]
+        for edu in kb["education"]:
+            score = (
+                f"CGPA: {edu['last_semester_cgpa']}"
+                if "last_semester_cgpa" in edu
+                else f"Percentage: {edu.get('percentage')}%"
+            )
+            lines.append(
+                f"- {edu.get('qualification')} at {edu.get('institution')} "
+                f"({edu.get('start_year')}–{edu.get('end_year')}), {score}"
+            )
+        docs.append({"category": "education", "text": "\n".join(lines)})
+
+    if "additional_information" in kb:
+        add = kb["additional_information"]
+        lines = ["Harpreet Singh Additional Information, Activities, Soft Skills & Languages:"]
+        if add.get("activities"):
+            lines.append("Activities: " + "; ".join(add["activities"]))
+        if add.get("soft_skills"):
+            lines.append("Soft Skills: " + ", ".join(add["soft_skills"]))
+        if add.get("languages"):
+            langs = ", ".join(f"{l['name']} ({l['proficiency']})" for l in add["languages"])
+            lines.append("Languages: " + langs)
+        docs.append({"category": "additional_information", "text": "\n".join(lines)})
+
+    handled = {
+        "personal_information",
+        "professional_summary",
+        "experience",
+        "projects",
+        "technical_skills",
+        "education",
+        "additional_information",
+        "metadata",
+    }
+    for section, content in kb.items():
+        if section not in handled:
+            docs.append({"category": section, "text": json_to_text({section: content})})
+
+    return docs
+
+
+documents = build_documents(knowledge_base)
 
 knowledge_text = [doc["text"] for doc in documents]
 
@@ -139,7 +227,7 @@ print("uploaded to qdrant....")
 class Chat_request(BaseModel):
     question : str
 
-def search(query , k = 2):
+def search(query , k = 4):
     v_query = em_model.encode(query)
     results = qdrant_client.query_points(
         collection_name = collection_name,
@@ -217,12 +305,17 @@ async def chat(request: Chat_request):
 
     query = request.question
 
-    results = search(query, 3)
+    results = search(query, 4)
 
-    context = "\n".join(
-        result.payload["text"]
-        for result in results
-    )
+    context_chunks = [result.payload["text"] for result in results]
+    categories = {result.payload.get("category") for result in results}
+
+    if "project" in query.lower() or "projects_overview" in categories:
+        for doc in documents:
+            if doc["category"] in ("projects_overview", "projects") and doc["text"] not in context_chunks:
+                context_chunks.append(doc["text"])
+
+    context = "\n\n".join(context_chunks)
 
     # Get Groq stream
     response = await ask_llm(query, context)
