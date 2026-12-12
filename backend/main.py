@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
 import asyncio
 import json
 
@@ -193,9 +193,13 @@ print(f"Loaded {len(documents)} documents")
 
 # create embeddings :
 
-em_model = SentenceTransformer("all-MiniLM-L6-v2")
+em_model = TextEmbedding(
+    model_name="sentence-transformers/all-MiniLM-L6-v2",
+    cache_dir=os.getenv("FASTEMBED_CACHE_PATH"),
+    threads=1,
+)
 
-v1_doc = em_model.encode(knowledge_text)
+v1_doc = list(em_model.embed(knowledge_text))
 
 print("Generated embeddings of kb of size : " , len(v1_doc))
 
@@ -228,7 +232,7 @@ class Chat_request(BaseModel):
     question : str
 
 def search(query , k = 4):
-    v_query = em_model.encode(query)
+    v_query = next(em_model.embed([query])).tolist()
     results = qdrant_client.query_points(
         collection_name = collection_name,
         query = v_query,

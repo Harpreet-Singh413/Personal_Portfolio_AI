@@ -1,6 +1,6 @@
 # Personal Portfolio AI
 
-A RAG-powered portfolio chatbot for **Harpreet Singh**, built with a **FastAPI + Qdrant + SentenceTransformers + Groq** streaming backend and a **React + Vite** chat frontend.
+A RAG-powered portfolio chatbot for **Harpreet Singh**, built with a **FastAPI + Qdrant + FastEmbed + Groq** streaming backend and a **React + Vite** chat frontend.
 
 On startup, the backend loads `backend/knowledge_base.json`, generates vector embeddings with `all-MiniLM-L6-v2`, and indexes them in **Qdrant**. When a visitor asks a question, it retrieves the most relevant context chunks via cosine similarity search and streams a grounded answer from **Groq** over Server-Sent Events (SSE).
 
@@ -8,8 +8,8 @@ On startup, the backend loads `backend/knowledge_base.json`, generates vector em
 
 ## Features
 
-- **RAG Knowledge Retrieval**: Converts sections of `knowledge_base.json` into text chunks, embeds them with `SentenceTransformer("all-MiniLM-L6-v2")` (384-dim vectors), and indexes them in Qdrant (`"Harry Knowledge base"` collection, cosine distance).
-- **Grounded Context Responses**: Retrieves the top 3 matching chunks per query from Qdrant and instructs the LLM to answer strictly from the retrieved context without inventing facts.
+- **RAG Knowledge Retrieval**: Converts sections of `knowledge_base.json` into focused chunks (including individual project chunks and a projects overview), embeds them with `fastembed` (`sentence-transformers/all-MiniLM-L6-v2` via ONNX Runtime, 384-dim vectors), and indexes them in Qdrant (`"Harry Knowledge base"` collection, cosine distance).
+- **Grounded Context Responses**: Retrieves the top matching chunks per query from Qdrant and instructs the LLM to answer strictly from the retrieved context without inventing facts.
 - **Real-Time Token Streaming**: Streams LLM responses token-by-token from `POST /chat` via `text/event-stream` (SSE).
 - **Rich Markdown Rendering**: Supports GitHub-Flavored Markdown (`react-markdown` + `remark-gfm`) including tables, bullet/numbered lists, headings, blockquotes, and code blocks.
 - **Interactive Chat UX**:
@@ -26,7 +26,7 @@ On startup, the backend loads `backend/knowledge_base.json`, generates vector em
 ### Backend (`backend/`)
 - **FastAPI** & **Uvicorn** — Async API server with CORS middleware and SSE streaming
 - **Qdrant** (`qdrant-client`) — Vector database storing embedded portfolio sections (`Distance.COSINE`, 384 dimensions)
-- **SentenceTransformers** (`all-MiniLM-L6-v2`) — Local embedding model for knowledge base indexing and query vectorization
+- **FastEmbed** (`fastembed`, `sentence-transformers/all-MiniLM-L6-v2` ONNX) — Lightweight local embedding model (no PyTorch overhead) for knowledge base indexing and query vectorization
 - **Groq SDK** (`AsyncGroq`, `openai/gpt-oss-20b`) — Streaming chat completions grounded in retrieved Qdrant context
 - **Pydantic** & **python-dotenv** — Request validation and environment configuration
 
