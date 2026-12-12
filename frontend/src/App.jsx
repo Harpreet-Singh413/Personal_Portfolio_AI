@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  Moon,
   RefreshCw,
   Square,
+  Sun,
   Terminal,
   Trash2,
   Wifi,
@@ -23,11 +25,25 @@ function createId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem("portfolio-theme");
+    if (saved === "light" || saved === "dark") return saved;
+    if (window.matchMedia?.("(prefers-color-scheme: light)").matches) {
+      return "light";
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return "dark";
+}
+
 export default function App() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [backendStatus, setBackendStatus] = useState("checking"); // "checking" | "online" | "offline"
+  const [theme, setTheme] = useState(getInitialTheme);
 
   const abortRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -46,6 +62,19 @@ export default function App() {
       clearTimeout(timeoutId);
     }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem("portfolio-theme", theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
 
   useEffect(() => {
     verifyBackend();
@@ -188,6 +217,20 @@ export default function App() {
         </div>
 
         <div className="topbar-controls">
+          <button
+            type="button"
+            className="theme-btn"
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+            }
+            title={
+              theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+            }
+          >
+            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
+
           <button
             type="button"
             className={`status-pill is-${backendStatus}`}
