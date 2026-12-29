@@ -108,11 +108,14 @@
         "backend_and_apis": [
             "Spring Boot",
             "RESTful APIs",
-            "JWT Authentication"
+            "JWT Authentication",
+            "Fast API"
         ],
         "databases": [
             "PostgreSQL",
-            "MySQL"
+            "MySQL",
+            "Mongo DB",
+            "Qdrant Vector DB"
         ],
         "tools_and_platforms": [
             "Git",
@@ -120,13 +123,19 @@
             "Docker",
             "Postman",
             "Vercel",
-            "Render"
+            "Render",
+            "Sentence Transformers",
+            "FastEmbed"
         ],
         "core_concepts": [
             "OOP",
             "DBMS",
             "Data Structures & Algorithms",
-            "Computer Networks"
+            "Computer Networks",
+            "LLMs",
+            "RAG",
+            "AI Agents",
+            "MCP"
         ],
         "practices": [
             "Debugging",
